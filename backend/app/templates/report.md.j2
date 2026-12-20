@@ -1,0 +1,74 @@
+{%- macro cite(urls) -%}{% for u in urls %}[{{ src.get(u, '?') }}]{% endfor %}{%- endmacro -%}
+{%- macro items(list) -%}
+{% for it in list %}- {{ it.text }} {{ cite(it.sources) }}
+{% else %}- _None identified._
+{% endfor %}
+{%- endmacro -%}
+# Competitive analysis: {{ r.subject.name }}
+
+vs **{{ r.competitors[0].name }}** and **{{ r.competitors[1].name }}** · generated {{ r.generated_at }} · model `{{ r.model }}` · analysis `{{ r.analysis_id }}`
+
+> **[FACT]** sections come from the cited public pages. **[AI]** sections are model interpretation of those facts. `[n]` refers to the source list. "Not publicly available" means no fetched page supported a statement.
+
+## Executive summary [AI]
+
+{{ r.executive_summary.text }} {{ cite(r.executive_summary.sources) }}
+
+## Comparison table [FACT]
+
+| Dimension |{% for p in r.profiles %} {{ p.name }}{% if p.role == 'subject' %} (you){% endif %} |{% endfor %}
+|---|{% for p in r.profiles %}---|{% endfor %}
+{% for row in r.comparison_table -%}
+| **{{ row.label }}** |{% for c in row.cells %} {% if c.status == 'available' %}{{ c.summary | replace('|', '/') | replace('\n', ' ') }} {{ cite(c.sources) }}{% else %}_Not publicly available_{% endif %} |{% endfor %}
+{% endfor %}
+## Company profiles [FACT]
+{% for p in r.profiles %}
+### {{ p.name }} ({{ 'your company' if p.role == 'subject' else 'competitor' }}) - {{ p.website }}
+
+{{ p.summary.text }} {{ cite(p.summary.sources) }}
+{% endfor %}
+## Key differentiators [AI]
+
+{% for d in r.key_differentiators %}- **{{ d.company }}:** {{ d.text }} {{ cite(d.sources) }}
+{% endfor %}
+## Similarities [AI]
+
+{{ items(r.similarities) }}
+## Differences [AI]
+
+{{ items(r.differences) }}
+## Strengths and weaknesses [AI]
+{% for sw in r.strengths_weaknesses %}
+### {{ sw.company }}
+
+**Strengths**
+
+{{ items(sw.strengths) }}
+**Weaknesses**
+
+{{ items(sw.weaknesses) }}{% endfor %}
+## Market gaps [AI]
+
+{{ items(r.market_gaps) }}
+## Opportunities [AI]
+
+{{ items(r.opportunities) }}
+## Threats [AI]
+
+{{ items(r.threats) }}
+## Prioritised recommendations [AI]
+
+{% for rec in r.recommendations %}{{ loop.index }}. **{{ rec.title }}** {{ cite(rec.sources) }}
+   {{ rec.rationale }}
+   _Expected impact:_ {{ rec.expected_impact }}
+{% endfor %}
+## Sources
+
+{% for s in r.sources %}{{ loop.index }}. {{ s.url }} ({{ s.company }}{% if s.title %}, "{{ s.title }}"{% endif %}{% if s.fetched_at %}, fetched {{ s.fetched_at }}{% endif %})
+{% endfor %}
+{%- if r.limitations %}
+## Limitations
+
+{% for l in r.limitations %}- {{ l }}
+{% endfor %}
+{%- endif %}

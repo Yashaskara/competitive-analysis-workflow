@@ -1,0 +1,98 @@
+{
+  "id": "compAnalysisErr1",
+  "name": "Competitive Analysis - error handler",
+  "active": false,
+  "nodes": [
+    {
+      "id": "e01",
+      "name": "On workflow error",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "e02",
+      "name": "Build & sign failure callback",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        300
+      ],
+      "parameters": {
+        "jsCode": "// Error workflow: tell the backend which execution failed and why (signed like the success callback).\n// The backend maps the execution ID back to the analysis it started.\nconst crypto = require('crypto');\nconst e = $input.first().json;\nconst execution = e.execution || {};\nconst error = execution.error || {};\nconst body = JSON.stringify({\n  execution_id: execution.id != null ? String(execution.id) : null,\n  status: 'failed',\n  error: {\n    message: String(error.message || 'n8n workflow execution failed').slice(0, 500),\n    node: execution.lastNodeExecuted || (error.node && error.node.name) || null,\n  },\n});\nconst timestamp = String(Math.floor(Date.now() / 1000));\nconst signature = crypto.createHmac('sha256', String($env.N8N_CALLBACK_SECRET || '')).update(`${timestamp}.${body}`).digest('hex');\nreturn [{ json: { body, timestamp, signature } }];\n"
+      }
+    },
+    {
+      "id": "e03",
+      "name": "Report failure to backend",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        440,
+        300
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.BACKEND_CALLBACK_URL }}",
+        "sendHeaders": true,
+        "specifyHeaders": "keypair",
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Callback-Timestamp",
+              "value": "={{ $json.timestamp }}"
+            },
+            {
+              "name": "X-Callback-Signature",
+              "value": "={{ $json.signature }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.body }}",
+        "options": {
+          "timeout": 30000
+        }
+      }
+    }
+  ],
+  "connections": {
+    "On workflow error": {
+      "main": [
+        [
+          {
+            "node": "Build & sign failure callback",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build & sign failure callback": {
+      "main": [
+        [
+          {
+            "node": "Report failure to backend",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "tags": []
+}
