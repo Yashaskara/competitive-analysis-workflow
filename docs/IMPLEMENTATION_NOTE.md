@@ -99,6 +99,7 @@ Further measures:
 - **Trigger signing.** Backend → n8n triggers carry only an HMAC **signature** and timestamp, never the shared secret. n8n stores incoming webhook headers in its execution history, so sending a static secret header would have leaked it there.
 - **Log redaction.** A filter on the root and uvicorn loggers removes bearer tokens, Google tokens, API keys, Anthropic keys and OAuth `code`/`token` parameters, including the callback's query string in access logs. httpx request logging is turned off.
 - **Clean exports.** The exported workflows contain only `$env.…` references. `scripts/generate_env.py` creates random secrets locally, and `.env.example` holds names only.
+- **Local-only ports.** n8n (5678) and the backend (8000) are published on 127.0.0.1 only. n8n Code nodes can read the environment (`N8N_BLOCK_ENV_ACCESS_IN_NODE=false`, needed for `$env`), so the n8n UI must not be reachable from other machines. Postgres is not published at all.
 - **SSRF hardening.** Websites must be public http(s) hostnames; IP literals, `localhost` and internal suffixes are rejected, because n8n fetches them.
 
 ## Error handling and status

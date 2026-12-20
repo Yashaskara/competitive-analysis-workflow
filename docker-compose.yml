@@ -61,7 +61,7 @@ services:
     image: n8nio/n8n:3.6.8
     environment: *n8n-env
     ports:
-      - "5678:5678"
+      - "127.0.0.1:5678:5678"   # localhost only: the n8n UI can read env secrets
     volumes:
       - n8n_data:/home/node/.n8n
     depends_on:
@@ -75,7 +75,7 @@ services:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-app}:${POSTGRES_PASSWORD}@postgres:5432/competitive_analysis
       N8N_WEBHOOK_URL: http://n8n:5678/webhook/competitive-analysis
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"   # localhost only
     depends_on:
       postgres:
         condition: service_healthy
